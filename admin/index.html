@@ -33,6 +33,14 @@
             background: var(--cream); color: var(--ink); font-family: inherit; outline: none;
         }
         input:focus { border-color: var(--champagne); background: #fff; }
+        .pass-wrap { position: relative; }
+        .pass-wrap input { padding-right: 52px; }
+        .pass-eye {
+            position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 42px; height: 42px;
+            display: flex; align-items: center; justify-content: center; border: 0; background: none; border-radius: 10px;
+            color: var(--muted); cursor: pointer;
+        }
+        .pass-eye:hover { color: var(--cocoa); background: rgba(193,166,125,.12); }
         .btn {
             display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 22px; border-radius: 12px;
             border: 0; background: var(--cocoa); color: #fff; font-weight: 900; font-size: .95rem; font-family: inherit; cursor: pointer;
@@ -100,7 +108,13 @@
             <label for="login-user">帳號</label>
             <input id="login-user" type="text" autocomplete="username" required>
             <label for="login-pass">密碼</label>
-            <input id="login-pass" type="password" autocomplete="current-password" required>
+            <div class="pass-wrap">
+                <input id="login-pass" type="password" autocomplete="current-password" required>
+                <button type="button" id="pass-eye" class="pass-eye" aria-label="顯示密碼" title="顯示密碼" onclick="togglePassword()">
+                    <svg id="eye-open" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg id="eye-closed" class="hidden" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+                </button>
+            </div>
             <div class="row"><button class="btn" id="login-btn" type="submit">登入</button></div>
             <div id="login-error" class="error hidden"></div>
         </form>
@@ -192,8 +206,9 @@
             let token = null;
             if (account) { try { token = await decryptToken(account, pass); } catch (err) { token = null; } }
             if (!token) throw new Error("帳號或密碼錯誤");
+            if (!/^[\x21-\x7E]+$/.test(token)) throw new Error("密碼正確，但這個帳號存的 GitHub 金鑰格式不對（可能設定時貼錯了）。請管理員重新執行帳號設定。");
             session = { user, token };
-            const ok = await gh("GET", "").catch(err => { throw new Error("金鑰無法使用（可能已過期），請聯絡管理員：" + err.message); });
+            const ok = await gh("GET", "").catch(err => { throw new Error("密碼正確，但 GitHub 金鑰無法使用（可能已過期或被刪除），請聯絡管理員。（" + err.message + "）"); });
             if (!ok.permissions || !ok.permissions.push) throw new Error("這個帳號沒有更新班表的權限，請聯絡管理員");
             try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (err) {}
             $("login-pass").value = "";
@@ -206,6 +221,17 @@
             $("login-btn").textContent = "登入";
         }
     });
+
+    function togglePassword() {
+        const input = $("login-pass");
+        const showing = input.type === "text";
+        input.type = showing ? "password" : "text";
+        $("eye-open").classList.toggle("hidden", !showing);
+        $("eye-closed").classList.toggle("hidden", showing);
+        $("pass-eye").setAttribute("aria-label", showing ? "顯示密碼" : "隱藏密碼");
+        $("pass-eye").title = showing ? "顯示密碼" : "隱藏密碼";
+        input.focus();
+    }
 
     function logout() {
         session = null; pending = null;
