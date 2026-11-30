@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>班表上傳｜大北門讚 SmartShift</title>
+    <link rel="icon" type="image/jpeg" href="../app_icon.jpg">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+    <script src="shift-core.js?v=1"></script>
+    <style>
+        :root {
+            --cocoa: #A9866F; --cocoa-deep: #8F6E59; --champagne: #C1A67D; --champagne-deep: #A48347;
+            --ink: #2A2522; --ink-soft: #625952; --muted: #8A817A; --line: #E8E1DA; --cream: #FAF9F6; --paper: #FFFFFF;
+            --blush: #B0715F; --blush-bg: #F9F1EE; --sage: #5E7F5A; --sage-bg: #F2F6F0;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--cream); color: var(--ink); font-family: 'Noto Sans TC', sans-serif; }
+        .wrap { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+        header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid rgba(193,166,125,.5); margin-bottom: 28px; }
+        .brand-main { font-size: 1.1rem; font-weight: 900; letter-spacing: .12em; }
+        .brand-tech { font-family: 'Cinzel', serif; font-size: 1.7rem; font-weight: 700; color: var(--cocoa); line-height: 1.1; }
+        .brand-sub { font-size: .8rem; color: var(--muted); font-weight: 700; margin-top: 4px; letter-spacing: .08em; }
+        .who { font-size: .85rem; color: var(--ink-soft); font-weight: 700; display: flex; gap: 10px; align-items: center; }
+        .card { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 24px; box-shadow: 0 10px 28px -20px rgba(74,57,46,.45); }
+        .card + .card { margin-top: 18px; }
+        h2 { margin: 0 0 6px; font-size: 1.15rem; font-weight: 900; }
+        .hint { margin: 0; color: var(--muted); font-size: .88rem; font-weight: 500; line-height: 1.6; }
+        label { display: block; font-size: .85rem; font-weight: 800; color: var(--ink-soft); margin: 16px 0 6px; }
+        input[type=text], input[type=password] {
+            width: 100%; padding: 12px 14px; font-size: 1rem; border: 1.5px solid var(--line); border-radius: 12px;
+            background: var(--cream); color: var(--ink); font-family: inherit; outline: none;
+        }
+        input:focus { border-color: var(--champagne); background: #fff; }
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 22px; border-radius: 12px;
+            border: 0; background: var(--cocoa); color: #fff; font-weight: 900; font-size: .95rem; font-family: inherit; cursor: pointer;
+            box-shadow: 0 8px 18px -10px rgba(122,94,76,.8); text-decoration: none;
+        }
+        .btn:hover { background: var(--cocoa-deep); }
+        .btn:disabled { opacity: .55; cursor: default; }
+        .btn-ghost { background: #fff; color: var(--ink-soft); border: 1.5px solid var(--line); box-shadow: none; }
+        .btn-ghost:hover { background: var(--cream); }
+        .btn-link { background: none; border: 0; color: var(--muted); font-weight: 800; cursor: pointer; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; }
+        .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+        .error { margin-top: 14px; padding: 10px 14px; border-radius: 12px; background: var(--blush-bg); color: var(--blush); font-weight: 800; font-size: .9rem; }
+        .drop {
+            margin-top: 14px; border: 2px dashed rgba(193,166,125,.7); border-radius: 18px; background: #FBF7F0;
+            padding: 42px 20px; text-align: center; cursor: pointer; transition: background .15s, border-color .15s;
+        }
+        .drop.over { background: #F4EADA; border-color: var(--cocoa); }
+        .drop-icon { font-size: 2.2rem; }
+        .drop-title { margin-top: 8px; font-weight: 900; font-size: 1.05rem; }
+        .drop-sub { margin-top: 4px; color: var(--muted); font-size: .85rem; font-weight: 600; }
+        .month-title { font-size: 1.3rem; font-weight: 900; }
+        .month-title small { font-size: .85rem; color: var(--muted); font-weight: 700; margin-left: 8px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: .9rem; }
+        th { text-align: left; font-size: .78rem; color: var(--muted); font-weight: 800; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+        td { padding: 9px 10px; border-bottom: 1px solid #F1ECE6; vertical-align: top; }
+        td.name { font-weight: 900; white-space: nowrap; }
+        td.num { font-weight: 900; color: var(--champagne-deep); white-space: nowrap; }
+        .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+        .chip { font-size: .75rem; font-weight: 800; padding: 1px 7px; border-radius: 7px; background: #F3EFEA; color: var(--ink-soft); }
+        .chip.hw { background: #F4EADA; color: var(--champagne-deep); }
+        .section-title { margin-top: 22px; font-weight: 900; font-size: .95rem; }
+        .changes { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+        .change { display: flex; gap: 12px; padding: 8px 12px; border-radius: 10px; background: #FBF7F0; border: 1px solid #EADBC0; font-size: .9rem; font-weight: 600; }
+        .change b { min-width: 3.2rem; color: var(--champagne-deep); }
+        .change span.n { font-weight: 900; min-width: 3rem; }
+        .note { margin-top: 8px; font-size: .88rem; color: var(--ink-soft); font-weight: 600; }
+        .warn { margin-top: 8px; padding: 10px 14px; border-radius: 12px; background: var(--blush-bg); color: var(--blush); font-size: .88rem; font-weight: 700; line-height: 1.6; }
+        .steps { margin: 14px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+        .steps li { font-weight: 700; color: var(--muted); font-size: .92rem; }
+        .steps li.done { color: var(--sage); }
+        .steps li.doing { color: var(--ink); }
+        .success { text-align: center; padding: 12px 0 4px; }
+        .success .big { font-size: 2.6rem; }
+        .success h2 { margin-top: 8px; }
+        .hidden { display: none !important; }
+        footer { margin-top: 36px; text-align: center; font-family: 'Cinzel', serif; font-size: .75rem; letter-spacing: .1em; color: #B4A79C; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <header>
+        <div>
+            <div class="brand-main">大北門讚</div>
+            <div class="brand-tech">SmartShift</div>
+            <div class="brand-sub">班表上傳</div>
+        </div>
+        <div id="who" class="who hidden"><span id="who-name"></span><button class="btn-link" onclick="logout()">登出</button></div>
+    </header>
+
+    <!-- 登入 -->
+    <section id="view-login" class="card">
+        <h2>登入</h2>
+        <p class="hint">請輸入管理員給你的帳號與密碼。</p>
+        <form id="login-form" autocomplete="on">
+            <label for="login-user">帳號</label>
+            <input id="login-user" type="text" autocomplete="username" required>
+            <label for="login-pass">密碼</label>
+            <input id="login-pass" type="password" autocomplete="current-password" required>
+            <div class="row"><button class="btn" id="login-btn" type="submit">登入</button></div>
+            <div id="login-error" class="error hidden"></div>
+        </form>
+    </section>
+
+    <!-- 選檔 -->
+    <section id="view-upload" class="card hidden">
+        <h2>上傳班表 Excel</h2>
+        <p class="hint">把編輯好的班表 Excel 拖進下方框框（或點一下選檔案）。上傳前會先讓你確認內容，Excel 檔本身不會上傳到網路。</p>
+        <div id="drop" class="drop" tabindex="0">
+            <div class="drop-icon">📄</div>
+            <div class="drop-title">把 Excel 拖到這裡</div>
+            <div class="drop-sub">或點一下選擇檔案（.xlsx）</div>
+        </div>
+        <input id="file" type="file" accept=".xlsx" class="hidden">
+        <div id="upload-error" class="error hidden"></div>
+    </section>
+
+    <!-- 預覽 -->
+    <section id="view-preview" class="card hidden">
+        <div id="preview-body"></div>
+        <div class="row">
+            <button class="btn" id="publish-btn" onclick="publish()">確認上傳，更新 APP</button>
+            <button class="btn btn-ghost" onclick="resetToUpload()">重新選檔</button>
+        </div>
+        <div id="publish-error" class="error hidden"></div>
+    </section>
+
+    <!-- 上傳中 / 完成 -->
+    <section id="view-publish" class="card hidden">
+        <div id="publish-progress">
+            <h2>上傳中…</h2>
+            <ul class="steps" id="steps"></ul>
+        </div>
+        <div id="publish-done" class="success hidden">
+            <div class="big">🎉</div>
+            <h2>已更新！</h2>
+            <p class="hint" id="done-text"></p>
+            <div class="row" style="justify-content:center">
+                <a class="btn" href="../" target="_blank" rel="noopener">打開 APP 看看</a>
+                <button class="btn btn-ghost" onclick="resetToUpload()">再上傳一份</button>
+            </div>
+        </div>
+    </section>
+
+    <footer>Dabeimen SmartShift</footer>
+</div>
+
+<script>
+    const REPO = { owner: "doppelgangerin6-byte", name: "dabeimen_shift", branch: "main" };
+    const API = `https://api.github.com/repos/${REPO.owner}/${REPO.name}`;
+    const SESSION_KEY = "dabeimen_admin_session";
+    const $ = id => document.getElementById(id);
+    let session = null;      // { user, token }
+    let pending = null;      // 預覽中的資料
+
+    function show(view) {
+        ["login", "upload", "preview", "publish"].forEach(v => $("view-" + v).classList.toggle("hidden", v !== view));
+        $("who").classList.toggle("hidden", !session);
+        if (session) $("who-name").textContent = `👤 ${session.user}`;
+    }
+    function showError(id, msg) { const el = $(id); el.textContent = msg; el.classList.toggle("hidden", !msg); }
+    function escapeHtml(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+    // ---------- 登入：用密碼解開加密的 GitHub 金鑰 ----------
+    const b64ToBytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+
+    async function decryptToken(account, password) {
+        const baseKey = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+        const key = await crypto.subtle.deriveKey(
+            { name: "PBKDF2", salt: b64ToBytes(account.salt), iterations: account.iter, hash: "SHA-256" },
+            baseKey, { name: "AES-GCM", length: 256 }, false, ["decrypt"]
+        );
+        const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(account.iv) }, key, b64ToBytes(account.data));
+        return new TextDecoder().decode(plain);
+    }
+
+    $("login-form").addEventListener("submit", async e => {
+        e.preventDefault();
+        showError("login-error", "");
+        const user = $("login-user").value.trim();
+        const pass = $("login-pass").value;
+        $("login-btn").disabled = true;
+        $("login-btn").textContent = "登入中…";
+        try {
+            const res = await fetch(`accounts.json?t=${Date.now()}`, { cache: "no-store" });
+            const { accounts = [] } = res.ok ? await res.json() : {};
+            const account = accounts.find(a => a.user === user);
+            let token = null;
+            if (account) { try { token = await decryptToken(account, pass); } catch (err) { token = null; } }
+            if (!token) throw new Error("帳號或密碼錯誤");
+            session = { user, token };
+            const ok = await gh("GET", "").catch(err => { throw new Error("金鑰無法使用（可能已過期），請聯絡管理員：" + err.message); });
+            if (!ok.permissions || !ok.permissions.push) throw new Error("這個帳號沒有更新班表的權限，請聯絡管理員");
+            try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (err) {}
+            $("login-pass").value = "";
+            show("upload");
+        } catch (err) {
+            session = null;
+            showError("login-error", err.message);
+        } finally {
+            $("login-btn").disabled = false;
+            $("login-btn").textContent = "登入";
+        }
+    });
+
+    function logout() {
+        session = null; pending = null;
+        try { sessionStorage.removeItem(SESSION_KEY); } catch (err) {}
+        show("login");
+    }
+
+    // ---------- GitHub API ----------
+    async function gh(method, path, body) {
+        const headers = { "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
+        if (session) headers.Authorization = `Bearer ${session.token}`;
+        if (body) headers["Content-Type"] = "application/json";
+        const res = await fetch(API + path, { method, headers, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
+        if (!res.ok) {
+            let msg = `${res.status}`;
+            try { msg += " " + (await res.json()).message; } catch (err) {}
+            const e = new Error(msg); e.status = res.status; throw e;
+        }
+        return res.status === 204 ? null : res.json();
+    }
+
+    function decodeContent(b64) {
+        const bytes = b64ToBytes(b64.replace(/\n/g, ""));
+        return new TextDecoder().decode(bytes);
+    }
+
+    async function readRepoFile(path, ref) {
+        const f = await gh("GET", `/contents/${path}?ref=${ref}`);
+        return decodeContent(f.content);
+    }
+
+    // ---------- 選檔與預覽 ----------
+    const drop = $("drop");
+    drop.addEventListener("click", () => $("file").click());
+    drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") $("file").click(); });
+    drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+    drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+    drop.addEventListener("drop", e => {
+        e.preventDefault(); drop.classList.remove("over");
+        if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+    });
+    $("file").addEventListener("change", e => { if (e.target.files[0]) handleFile(e.target.files[0]); e.target.value = ""; });
+
+    async function handleFile(file) {
+        showError("upload-error", "");
+        if (!/\.xlsx$/i.test(file.name)) { showError("upload-error", "請選擇 .xlsx 格式的 Excel 檔"); return; }
+        $("drop").querySelector(".drop-title").textContent = "讀取中…";
+        try {
+            const { data: monthData, warnings } = await ShiftCore.loadWorkbook(await file.arrayBuffer());
+            const ref = await gh("GET", `/git/ref/heads/${REPO.branch}`);
+            const headSha = ref.object.sha;
+            const current = ShiftCore.parseDataJs(await readRepoFile("shift-data.js", headSha));
+            const merged = ShiftCore.mergeMonth(current, monthData);
+            pending = { file, monthData, warnings, merged, headSha };
+            renderPreview();
+            show("preview");
+        } catch (err) {
+            showError("upload-error", "讀取失敗：" + err.message);
+        } finally {
+            $("drop").querySelector(".drop-title").textContent = "把 Excel 拖到這裡";
+        }
+    }
+
+    function renderPreview() {
+        const { monthData: md, warnings, merged, file } = pending;
+        const wd = "一二三四五六日";
+        const rows = md.stats.map(s => {
+            const leaves = s.fullLeaves.length > 15
+                ? `<span class="chip">休 ${s.fullLeaves.length} 天</span>`
+                : s.fullLeaves.map(d => `<span class="chip">${d}</span>`).join("");
+            const hw = s.holidayWorkDays.map(d => `<span class="chip hw">${d}</span>`).join("");
+            return `<tr><td class="name">${escapeHtml(s.name)}</td><td class="num">${s.totalHours}</td>
+                <td><div class="chips">${leaves}</div></td><td><div class="chips">${hw || "—"}</div></td></tr>`;
+        }).join("");
+        const closed = Object.keys(md.shifts).filter(d => !Object.values(md.shifts[d]).some(l => l.length));
+
+        let changeHtml;
+        if (merged.isNew) {
+            changeHtml = `<p class="note">🎉 這是新的月份，上傳後 APP 會多出「${md.month}月 班表」。</p>`;
+        } else if (!merged.changes.length) {
+            changeHtml = `<p class="note">跟目前 APP 上的 ${md.month} 月班表一樣，<b>沒有變動</b>。</p>`;
+        } else {
+            changeHtml = `<p class="note">跟目前 APP 上的 ${md.month} 月班表相比，有 <b>${merged.changes.length}</b> 處變動（同事打開 APP 會看到提醒）：</p>
+                <div class="changes">${merged.changes.map(c => `<div class="change"><b>${md.month}/${c.day}</b><span class="n">${escapeHtml(c.name)}</span><span>${escapeHtml(c.text)}</span></div>`).join("")}</div>`;
+        }
+        const kept = merged.kept.map(m => `${m.month}月`).join("、");
+        const dropped = merged.dropped.length ? `（${merged.dropped.map(m => m.month + "月").join("、")}會從 APP 移除）` : "";
+
+        $("preview-body").innerHTML = `
+            <div class="month-title">${md.year} 年 ${md.month} 月<small>${escapeHtml(file.name)}・1 日是星期${wd[md.startWeekday]}・共 ${md.days} 天</small></div>
+            ${warnings.length ? `<div class="warn">⚠️ 請確認：<br>${warnings.map(escapeHtml).join("<br>")}</div>` : ""}
+            <div class="section-title">變動</div>
+            ${changeHtml}
+            <div class="section-title">每人摘要</div>
+            <table><thead><tr><th>同仁</th><th>總時數</th><th>休假日</th><th>藍底加班日</th></tr></thead><tbody>${rows}</tbody></table>
+            ${closed.length ? `<p class="note">全天沒人上班（會顯示公休）：${closed.join("、")} 日</p>` : ""}
+            <p class="note">上傳後 APP 會顯示：${kept}${dropped}</p>`;
+        $("publish-btn").disabled = false;
+        showError("publish-error", "");
+    }
+
+    function resetToUpload() { pending = null; show("upload"); }
+
+    // ---------- 上傳到 GitHub（一次 commit） ----------
+    function setSteps(list, current) {
+        $("steps").innerHTML = list.map((t, i) => `<li class="${i < current ? "done" : i === current ? "doing" : ""}">${i < current ? "✅" : i === current ? "⏳" : "⚪"} ${t}</li>`).join("");
+    }
+
+    async function publish() {
+        if (!pending) return;
+        const steps = ["準備班表資料", "上傳到 GitHub", "等網站更新（約 1～2 分鐘）"];
+        $("publish-btn").disabled = true;
+        show("publish");
+        $("publish-progress").classList.remove("hidden");
+        $("publish-done").classList.add("hidden");
+        try {
+            setSteps(steps, 0);
+            const ref = await gh("GET", `/git/ref/heads/${REPO.branch}`);
+            const headSha = ref.object.sha;
+            // 若在預覽期間有人更新過，重新以最新資料合併
+            let merged = pending.merged;
+            if (headSha !== pending.headSha) {
+                const current = ShiftCore.parseDataJs(await readRepoFile("shift-data.js", headSha));
+                merged = ShiftCore.mergeMonth(current, pending.monthData);
+            }
+            const files = await ShiftCore.buildFiles(merged.data, pending.file.name);
+            const { html, next } = ShiftCore.bumpVersion(await readRepoFile("index.html", headSha));
+            files.push({ path: "index.html", content: html });
+
+            const keep = new Set(files.map(f => f.path));
+            let existing = [];
+            try { existing = (await gh("GET", `/contents/calendar?ref=${headSha}`)).map(f => f.path); } catch (err) { existing = []; }
+            const deletions = existing.filter(p => p.endsWith(".ics") && !keep.has(p));
+
+            setSteps(steps, 1);
+            const commit = await gh("GET", `/git/commits/${headSha}`);
+            const tree = await gh("POST", "/git/trees", {
+                base_tree: commit.tree.sha,
+                tree: [
+                    ...files.map(f => ({ path: f.path, mode: "100644", type: "blob", content: f.content })),
+                    ...deletions.map(p => ({ path: p, mode: "100644", type: "blob", sha: null }))
+                ]
+            });
+            const md = pending.monthData;
+            const newCommit = await gh("POST", "/git/commits", {
+                message: `${md.month}月班表（${pending.file.name}，${session.user} 從網頁上傳）`,
+                tree: tree.sha,
+                parents: [headSha]
+            });
+            await gh("PATCH", `/git/refs/heads/${REPO.branch}`, { sha: newCommit.sha, force: false });
+
+            setSteps(steps, 2);
+            const live = await waitForLive(next);
+            setSteps(steps, 3);
+            $("publish-progress").classList.add("hidden");
+            $("publish-done").classList.remove("hidden");
+            const changeText = merged.isNew ? `${md.month} 月班表上線了。` : merged.changes.length ? `${md.month} 月有 ${merged.changes.length} 處變動，同事打開 APP 會看到提醒。` : `${md.month} 月班表內容沒有變動。`;
+            $("done-text").textContent = changeText + (live ? "網站已經是新版，" : "網站可能還要再等一下，") + "同事把 APP 關掉重開就會看到。";
+        } catch (err) {
+            show("preview");
+            $("publish-btn").disabled = false;
+            const msg = err.status === 422 ? "剛好有人同時更新了班表，請按「重新選檔」再上傳一次。" : err.status === 401 || err.status === 403 ? "金鑰沒有權限或已過期，請聯絡管理員。" : err.message;
+            showError("publish-error", "上傳失敗：" + msg);
+        }
+    }
+
+    async function waitForLive(version) {
+        for (let i = 0; i < 16; i++) {
+            try {
+                const html = await fetch(`../index.html?check=${Date.now()}`, { cache: "no-store" }).then(r => r.text());
+                if (html.includes(`content="${version}"`)) return true;
+            } catch (err) {}
+            await new Promise(r => setTimeout(r, 10000));
+        }
+        return false;
+    }
+
+    // 同一個分頁重新整理時保持登入（關掉瀏覽器就登出）
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+        if (saved && saved.token) session = saved;
+    } catch (err) {}
+    show(session ? "upload" : "login");
+</script>
+</body>
+</html>
